@@ -834,7 +834,14 @@ export function BankStatement() {
                     <td className={`px-4 py-3 font-semibold whitespace-nowrap ${e._closingBalance < 0 ? "text-red-600" : "text-gray-800"}`}>
                       {inr(e._closingBalance)}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{e.transactionId || "-"}</td>
+                    {/* Fixed width; long / multiple IDs wrap inside the cell instead of
+                        stretching the whole table (some IDs are 40-50+ chars). */}
+                    <td
+                      className="px-3 py-3 text-gray-600 text-xs w-[170px] min-w-[170px] max-w-[170px] whitespace-pre-line break-all"
+                      title={e.transactionId || ""}
+                    >
+                      {e.transactionId || "-"}
+                    </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
                         <button onClick={() => startEdit(e)} className="text-blue-600 hover:text-blue-800" title="Edit">
