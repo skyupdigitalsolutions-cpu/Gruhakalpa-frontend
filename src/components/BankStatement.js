@@ -3,6 +3,7 @@ import axios from "axios";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Header } from "./Header";
+import { BankStatementImport } from "./BankStatementImport";
 
 const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:3001";
 
@@ -10,6 +11,7 @@ const BANKS = ["Apex", "HDFC", "Cash", "BDCC"];
 
 const MODES_OF_PAYMENT = [
   "Cash",
+  "Online",
   "UPI",
   "Cheque",
   "Netbanking",
@@ -117,6 +119,9 @@ export function BankStatement() {
   const [formDate, setFormDate] = useState(todayStr());
   const [rows, setRows] = useState([emptyRow()]);
   const [isSaving, setIsSaving] = useState(false);
+
+  // CSV / Excel import modal
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   // Edit single row
   const [editingId, setEditingId] = useState(null);
@@ -235,6 +240,19 @@ export function BankStatement() {
       if (fy) set.add(fy);
     });
     return [...set].sort((a, b) => b.localeCompare(a));
+  }, [entries]);
+
+  // Head of account options = the fixed list + any extra heads that exist in
+  // saved records (e.g. "Office Assistant Salary" from an Excel import), so
+  // they can be filtered and are not lost when a row is edited.
+  const headOptions = useMemo(() => {
+    const known = new Set(HEAD_OF_ACCOUNTS);
+    const extra = new Set();
+    entries.forEach((e) => {
+      const h = (e.headOfAccount || "").trim();
+      if (h && !known.has(h)) extra.add(h);
+    });
+    return [...HEAD_OF_ACCOUNTS, ...[...extra].sort((a, b) => a.localeCompare(b))];
   }, [entries]);
 
   const dateFilterActive = financialYear !== "All" || dateFrom || dateTo;
@@ -579,6 +597,17 @@ export function BankStatement() {
               Opening Balance
             </button>
 
+            {/* Import CSV / Excel */}
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-[#EF742C] text-[#EF742C] rounded-lg text-sm font-semibold hover:bg-orange-50 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
+              </svg>
+              Import CSV
+            </button>
+
             {/* Add button */}
             <button
               onClick={openForm}
@@ -620,7 +649,7 @@ export function BankStatement() {
               }`}
             >
               <option value="All">All Heads</option>
-              {HEAD_OF_ACCOUNTS.map((h) => (
+              {headOptions.map((h) => (
                 <option key={h} value={h}>{h}</option>
               ))}
             </select>
@@ -918,7 +947,7 @@ export function BankStatement() {
                       <label className="block text-[11px] font-semibold text-gray-500 mb-1">Head of Account</label>
                       <select value={row.headOfAccount} onChange={(e) => updateRow(idx, "headOfAccount", e.target.value)} className={`${inputCls} w-full`}>
                         <option value="">— Select —</option>
-                        {HEAD_OF_ACCOUNTS.map((h) => (
+                        {headOptions.map((h) => (
                           <option key={h} value={h}>{h}</option>
                         ))}
                       </select>
@@ -1023,7 +1052,7 @@ export function BankStatement() {
                 <label className="block text-[11px] font-semibold text-gray-500 mb-1">Head of Account</label>
                 <select value={editForm.headOfAccount} onChange={(e) => setEditForm({ ...editForm, headOfAccount: e.target.value })} className={`${inputCls} w-full`}>
                   <option value="">— Select —</option>
-                  {HEAD_OF_ACCOUNTS.map((h) => (<option key={h} value={h}>{h}</option>))}
+                  {headOptions.map((h) => (<option key={h} value={h}>{h}</option>))}
                 </select>
               </div>
               <div className="col-span-1">
@@ -1050,6 +1079,18 @@ export function BankStatement() {
           </div>
         </div>
       )}
+      {/* ---- CSV / Excel import modal ---- */}
+      <BankStatementImport
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImported={() => {
+          fetchOpening();
+          fetchEntries();
+        }}
+        openingBalance={openingBalance}
+        canAutoApplyOpening={entries.length === 0 && openingTotal === 0}
+      />
+
       {/* ---- Opening balance modal ---- */}
       {isOpeningOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[100] px-4">
