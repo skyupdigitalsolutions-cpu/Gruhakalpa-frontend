@@ -347,7 +347,7 @@ export function BankStatementImport({
                 <li><b>DATE</b>: DD-MM-YYYY or DD/MM/YYYY (Excel date cells also work).</li>
                 <li><b>BANK</b>: APEX Bank, HDFC Bank, BDCC BANK or Cash.</li>
                 <li><b>MODE OF PAYMENT</b>: Online, Cash, Cheque, UPI, Netbanking, DD, NEFT/RTGS.</li>
-                <li>Put the amount in <b>CREDIT</b> (money in) or <b>DEBIT</b> (money out), not both.</li>
+                <li>Put the amount in <b>CREDIT</b> (money in) or <b>DEBIT</b> (money out), not both. Rows with no amount are still imported as ₹0.</li>
                 <li><b>SL.No</b> and <b>CLOSING BALANCE</b> are not imported; serial numbers and balances are recalculated.</li>
                 <li>An <b>OPENING BALANCE</b> row (with the bank rows under it) is detected and can be applied to the Opening Balance.</li>
                 <li>For Excel files with several sheets (e.g. 24-25, 25-26), pick the sheet after choosing the file.</li>
@@ -404,7 +404,7 @@ export function BankStatementImport({
                 {[
                   { label: "Ready to import", value: s.ready, cls: "text-green-700" },
                   { label: "Duplicates (skip)", value: s.duplicates, cls: "text-gray-600" },
-                  { label: "Skipped (no amount)", value: s.skipped, cls: "text-amber-700" },
+                  { label: "Skipped", value: s.skipped, cls: "text-amber-700" },
                   { label: "Errors", value: s.errors, cls: s.errors ? "text-red-600" : "text-gray-600" },
                   { label: "Total credit", value: inr(s.credit), cls: "text-green-700" },
                   { label: "Total debit", value: inr(s.debit), cls: "text-red-600" },
